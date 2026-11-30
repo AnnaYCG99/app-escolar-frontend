@@ -1,0 +1,71 @@
+<div class="wrapper">
+  <app-page-header [nombre]="name_user" [rol]="rol"></app-page-header>
+  <!-- Comienza el contenido de administrador -->
+  <div class="container">
+    <!-- Título de la tabla de administradores -->
+    <div class="row mt-3 mb-5 text-center">
+      <div class="col-12">
+        <div class="alert alert-primary" role="alert">
+          <span class="title-table">Lista de administradores registrados</span>
+        </div>
+      </div>
+    </div>
+    <!-- Tabla de administradores (Bootstrap 5) -->
+    @if (cargando) {
+      <!-- Mientras se obtienen los datos del backend -->
+      <div class="alert alert-info" role="status">Cargando administradores...</div>
+    } @else if (lista_admins.length > 0) {
+      <!-- Si hay registros se recorren con @for y se pinta una fila por administrador -->
+      <div class="table-scroll-wrapper">
+        <div class="table-responsive">
+          <table class="table table-striped table-hover align-middle mb-0">
+            <thead>
+              <tr>
+                <th scope="col">Clave Admin</th>
+                <th scope="col">Nombre Completo</th>
+                <th scope="col">Email</th>
+                <th scope="col">RFC</th>
+                <th scope="col">Ocupación</th>
+                <th scope="col" class="text-center">Editar</th>
+                <th scope="col" class="text-center">Eliminar</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (admin of lista_admins; track admin.id) {
+                <tr>
+                  <td>{{ admin.clave_admin }}</td>
+                  <td>{{ admin.user.first_name }} {{ admin.user.last_name }}</td>
+                  <td>{{ admin.user.email }}</td>
+                  <td>{{ admin.rfc }}</td>
+                  <td>{{ admin.ocupacion }}</td>
+                  <!-- Acciones: se usan botones para que sean accesibles con teclado -->
+                  <td class="td-editar">
+                    <button type="button" class="btn btn-link p-0" aria-label="Editar administrador"
+                      (click)="goEditar(admin.id)">
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                  </td>
+                  <td class="td-eliminar">
+                    <button type="button" class="btn btn-link p-0" aria-label="Eliminar administrador"
+                      (click)="delete(admin.id)">
+                      <i class="bi bi-trash3-fill"></i>
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    } @else {
+      <!-- Esto se muestra cuando no hay datos -->
+      <div class="row">
+        <div class="col-12">
+          <div class="alert alert-warning" role="alert">
+            No hay administradores registrados.
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</div>
