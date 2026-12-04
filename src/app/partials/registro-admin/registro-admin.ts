@@ -3,6 +3,7 @@ import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { Location } from '@angular/common';
 import { AdministradoresService } from '../../services/administradores-service';
 import { NotificationService } from '../../services/tools/notification-service';
+import { AuthService } from '../../services/auth-service';
 import { mensajeError } from '../../shared/mensaje-error';
 //Importar la interfaz de datos del administrador
 import { DatosAdministrador } from '../../interfaces/usuarios.interfaces';
@@ -17,7 +18,9 @@ import { DatosAdministrador } from '../../interfaces/usuarios.interfaces';
 })
 export class RegistroAdmin implements OnInit {
   @Input() rol: string = '';
-  @Input() datos_user: DatosAdministrador = {} as DatosAdministrador;
+  // Modo edición: el formulario se llena con los datos del administrador con id "idUser"
+  @Input() editar: boolean = false;
+  @Input() idUser: number = 0;
 
   //Inyectar el servicio Location para poder regresar a la página anterior
   private location = inject(Location);
@@ -25,13 +28,16 @@ export class RegistroAdmin implements OnInit {
   private administradoresService = inject(AdministradoresService);
   //Inyectar el servicio de notificaciones para mostrar mensajes al usuario
   private notificationService = inject(NotificationService);
+  // Para saber quién tiene la sesión (un maestro o alumno solo edita su propio registro)
+  private authService = inject(AuthService);
 
 
   //Declarar las variables para el formulario de registro
   public admin: any = {};
   public errors: any = {};
-  public editar: boolean = false;
-  public idUser: number = 0;
+  // Evitan envíos duplicados y deshabilitan el botón mientras se cargan o envían los datos
+  public enviando: boolean = false;
+  public cargando: boolean = false;
 
   //Variables para el campo de contraseña
   public hide_1: boolean = false;
@@ -44,6 +50,11 @@ export class RegistroAdmin implements OnInit {
   ngOnInit(): void {
     //Si el rol es administrador, se inicializa el objeto admin con los datos del usuario
     this.admin = this.administradoresService.esquemaAdmin();
+
+    // En modo edición se obtienen los datos del administrador desde el backend
+    if (this.editar) {
+      this.cargarAdministrador();
+    }
     console.log('Datos del administrador:', this.admin);
   }
 
@@ -95,21 +106,64 @@ export class RegistroAdmin implements OnInit {
     this.admin.rol = this.rol || 'administrador';
 
     //Si todo es correcto, se envía la petición POST al backend
+    this.enviando = true;
     this.administradoresService.registrarAdmin(this.admin).subscribe({
       next: (response) => {
         console.log('Respuesta del backend:', response);
+        this.enviando = false;
         this.notificationService.success('Administrador registrado correctamente');
         this.regresar();
       },
       error: (error) => {
+        this.enviando = false;
         this.notificationService.error(mensajeError(error, 'Error al registrar el administrador'));
       }
     });
 
   }
 
-  public actualizar(){
+  // Envía los cambios con la petición PUT; el correo y la contraseña no se modifican
+  public actualizar(): void {
+    this.errors = this.administradoresService.validarAdmin(this.admin, true);
 
+    if (Object.keys(this.errors).length > 0) {
+      this.notificationService.error('Revisa los campos marcados en el formulario');
+      return;
+    }
+
+    this.enviando = true;
+    this.administradoresService.actualizarAdmin(this.admin).subscribe({
+      next: (response) => {
+        console.log('Respuesta del backend:', response);
+        this.enviando = false;
+        // Si el usuario editó su propio perfil, se actualiza el nombre que muestra la sesión
+        if (this.admin.email === this.authService.getUserEmail()) {
+          this.authService.actualizarNombreSesion(this.admin.first_name, this.admin.last_name);
+        }
+        this.notificationService.success('Administrador actualizado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.enviando = false;
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el administrador'));
+      }
+    });
+  }
+
+  // Obtiene los datos del administrador por su id (petición GET) y los muestra en el formulario
+  private cargarAdministrador(): void {
+    this.cargando = true;
+    this.administradoresService.obtenerAdminPorID(this.idUser).subscribe({
+      next: (response) => {
+        this.cargando = false;
+        this.admin = this.administradoresService.adminAFormulario(response);
+      },
+      error: (error) => {
+        this.cargando = false;
+        this.notificationService.error(mensajeError(error, 'No se pudieron obtener los datos del administrador'));
+        this.regresar();
+      }
+    });
   }
 
   // Solo permite letras (con acentos y ñ) y espacios

@@ -1,6 +1,8 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { Router } from '@angular/router';
 import { finalize } from 'rxjs';
+import { MatDialog } from '@angular/material/dialog';
+import { DatosModalEliminar, EliminarUsuarioModal } from '../../modals/eliminar-usuario-modal/eliminar-usuario-modal';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { PageHeader } from '../../partials/page-header/page-header';
 import { AuthService } from '../../services/auth-service';
@@ -19,6 +21,8 @@ export class AdminScreen implements OnInit {
   private administradoresService = inject(AdministradoresService);
   private notificationService = inject(NotificationService);
   private router = inject(Router);
+  // Abre el modal de confirmación para eliminar
+  private dialog = inject(MatDialog);
 
   public name_user: string = '';
   public rol: string = '';
@@ -54,8 +58,26 @@ export class AdminScreen implements OnInit {
     this.router.navigate(['registro-usuarios', 'administrador', idUser]);
   }
 
-  public delete(idUser: number): void {
-    // Pendiente: confirmar y llamar al servicio de eliminación
-    console.log('Eliminar administrador', idUser);
+  // Abre el modal de confirmación; el modal es quien desactiva al administrador (petición PATCH)
+  public delete(idAdmin: number, idUsuario: number, nombre: string): void {
+    // Un administrador no puede desactivar su propia cuenta porque se quedaría sin acceso
+    if (idUsuario === Number(this.authService.getUserId())) {
+      this.notificationService.error('No puedes eliminar tu propia cuenta de administrador');
+      return;
+    }
+
+    this.dialog.open<EliminarUsuarioModal, DatosModalEliminar, boolean>(EliminarUsuarioModal, {
+      data: { id: idAdmin, rol: 'administrador', nombre },
+      panelClass: 'modal-eliminar',
+      width: '420px',
+      maxWidth: '92vw',
+      autoFocus: 'dialog',
+    }).afterClosed().subscribe((eliminado) => {
+      if (eliminado) {
+        // Se vuelve a pedir la lista (GET) para que la tabla ya no muestre al administrador desactivado
+        this.notificationService.success('Administrador eliminado correctamente');
+        this.obtenerAdmins();
+      }
+    });
   }
 }

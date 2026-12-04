@@ -153,4 +153,41 @@ export class AlumnosService {
   public obtenerListaAlumnos(): Observable<AlumnoApi[]> {
     return this.http.get<AlumnoApi[]>(`${environment.url_api}/lista-alumnos/`);
   }
+
+  // Obtiene un alumno por el id de su registro (GET /alumnos/?id=)
+  public obtenerAlumnoPorID(id: number): Observable<AlumnoApi> {
+    return this.http.get<AlumnoApi>(`${environment.url_api}/alumnos/`, { params: { id } });
+  }
+
+  // Convierte la respuesta del backend al modelo del formulario.
+  // La fecha llega como "2005-02-14T00:00:00Z"; el input date necesita solo "2005-02-14"
+  public alumnoAFormulario(alumno: AlumnoApi): DatosAlumno {
+    return {
+      id: alumno.id,
+      rol: 'alumno',
+      matricula: alumno.matricula ?? '',
+      first_name: alumno.user.first_name,
+      last_name: alumno.user.last_name,
+      email: alumno.user.email,
+      password: '',
+      confirmar_password: '',
+      fecha_nacimiento: (alumno.fecha_nacimiento ?? '').slice(0, 10),
+      curp: alumno.curp ?? '',
+      rfc: alumno.rfc ?? '',
+      edad: alumno.edad != null ? String(alumno.edad) : '',
+      telefono: alumno.telefono ?? '',
+      ocupacion: alumno.ocupacion ?? ''
+    };
+  }
+
+  // Actualiza un alumno (PUT /alumnos/); la edad se envía como número y la contraseña no se modifica
+  public actualizarAlumno(data: DatosAlumno): Observable<unknown> {
+    const { password, confirmar_password, ...datos } = data;
+    return this.http.put<unknown>(`${environment.url_api}/alumnos/`, { ...datos, edad: Number(data.edad) });
+  }
+
+  // Elimina por completo al alumno (DELETE /alumnos/?id=)
+  public eliminarAlumno(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${environment.url_api}/alumnos/`, { params: { id } });
+  }
 }

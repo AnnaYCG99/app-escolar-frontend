@@ -47,7 +47,7 @@
                   </td>
                   <td class="td-eliminar">
                     <button type="button" class="btn btn-link p-0" aria-label="Eliminar administrador"
-                      (click)="delete(admin.id)">
+                      (click)="delete(admin.id, admin.user.id, admin.user.first_name + ' ' + admin.user.last_name)">
                       <i class="bi bi-trash3-fill"></i>
                     </button>
                   </td>

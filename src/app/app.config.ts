@@ -1,4 +1,6 @@
-import { ApplicationConfig, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, inject, provideAppInitializer, provideBrowserGlobalErrorListeners, provideZoneChangeDetection } from '@angular/core';
+import { firstValueFrom } from 'rxjs';
+import { AuthService } from './services/auth-service';
 import { provideRouter } from '@angular/router';
 
 import { routes } from './app.routes';
@@ -19,6 +21,8 @@ export const appConfig: ApplicationConfig = {
     provideZoneChangeDetection({ eventCoalescing: true }),
     provideRouter(routes), provideClientHydration(withEventReplay()),
     provideHttpClient(withFetch(), withInterceptors([authInterceptor])),
+    // Se valida el token antes de la primera navegación para que una cookie vieja no abra el home
+    provideAppInitializer(() => firstValueFrom(inject(AuthService).verificarSesionInicial())),
     // Esta es la nueva forma de injectar el mask para que no le de errores
     // al momento de crear los formularios
     provideNgxMask(),

@@ -5,7 +5,7 @@ import { CookieService } from 'ngx-cookie-service';
 import { ErrorsService } from './tools/errors-service';
 import { ValidatorService } from './tools/validator-service';
 import { environment } from '../../environments/environment';
-import { Observable } from 'rxjs';
+import { catchError, Observable, of } from 'rxjs';
 import { RespuestaLogin } from '../interfaces/usuarios.interfaces';
 
 //Estas son variables para las cookies
@@ -51,6 +51,23 @@ export class AuthService {
     return this.http.post<RespuestaLogin>(`${environment.url_api}/login/`, data);
   }
 
+  // Valida contra el backend el token guardado en la cookie, antes de la primera navegación.
+  // Si el backend lo rechaza (401), el interceptor borra las cookies y el guard manda al login.
+  // Otros errores (red caída, 5xx) no cierran la sesión para no expulsar al usuario por fallos transitorios.
+  public verificarSesionInicial(): Observable<unknown> {
+    if (!this.getSessionToken()?.trim()) {
+      return of(null);
+    }
+    return this.http.get(`${environment.url_api}/verificar-sesion/`).pipe(
+      catchError(() => of(null))
+    );
+  }
+
+  // Actualiza el nombre que se muestra de la sesión cuando el usuario edita su propio perfil
+  public actualizarNombreSesion(first_name: string, last_name: string): void {
+    this.saveCookieValue(user_complete_name_cookie_name, `${first_name} ${last_name}`.trim());
+  }
+
   // Cierra la sesión en el backend (elimina el token)
   public logout(): Observable<unknown> {
     return this.http.get(`${environment.url_api}/logout/`);
@@ -86,12 +103,14 @@ export class AuthService {
   public saveUserData(user_data: any) {
     const secure = environment.url_api.indexOf("https") !== -1;
     // Soporta respuesta plana o anidada en 'user'
-    const id = user_data.id || user_data.user?.id;
-    const email = user_data.email || user_data.user?.email;
-    const first_name = user_data.first_name || user_data.user?.first_name || '';
-    const last_name = user_data.last_name || user_data.user?.last_name || '';
+    // El administrador recibe los datos del usuario directamente; maestros y alumnos los reciben dentro de "user".
+    // En ese caso el "id" de afuera es el del perfil, no el del usuario: por eso primero se usa user.id
+    const id = user_data.user?.id ?? user_data.id;
+    const email = user_data.user?.email ?? user_data.email;
+    const first_name = user_data.user?.first_name ?? user_data.first_name ?? '';
+    const last_name = user_data.user?.last_name ?? user_data.last_name ?? '';
     const name = (first_name + " " + last_name).trim();
-    this.cookieService.set(user_id_cookie_name, id, undefined, undefined, undefined, secure, secure ? "None" : "Lax");
+    this.cookieService.set(user_id_cookie_name, String(id), undefined, undefined, undefined, secure, secure ? "None" : "Lax");
     this.cookieService.set(user_email_cookie_name, email, undefined, undefined, undefined, secure, secure ? "None" : "Lax");
     this.cookieService.set(user_complete_name_cookie_name, name, undefined, undefined, undefined, secure, secure ? "None" : "Lax");
     this.cookieService.set(session_cookie_name, user_data.token, undefined, undefined, undefined, secure, secure ? "None" : "Lax");

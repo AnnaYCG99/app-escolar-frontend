@@ -3,6 +3,7 @@ import { Location } from '@angular/common';
 import { SHARED_IMPORTS } from '../../shared/shared.imports';
 import { MaestrosService } from '../../services/maestros-service';
 import { NotificationService } from '../../services/tools/notification-service';
+import { AuthService } from '../../services/auth-service';
 import { DatosMaestro } from '../../interfaces/usuarios.interfaces';
 import { mensajeError } from '../../shared/mensaje-error';
 
@@ -14,18 +15,23 @@ import { mensajeError } from '../../shared/mensaje-error';
 })
 export class RegistroMaestros implements OnInit {
   @Input() rol: string = '';
-  @Input() datos_user: any = {};
+  // Modo edición: el formulario se llena con los datos del maestro con id "idUser"
+  @Input() editar: boolean = false;
+  @Input() idUser: number = 0;
 
   // Servicios
   private location = inject(Location);
   private maestrosService = inject(MaestrosService);
   private notificationService = inject(NotificationService);
+  // Para saber quién tiene la sesión (un maestro o alumno solo edita su propio registro)
+  private authService = inject(AuthService);
 
   // Variables del formulario
   public maestro: DatosMaestro = {} as DatosMaestro;
   public errors: any = {};
-  public editar: boolean = false;
-  public idUser: number = 0;
+  // Evitan envíos duplicados y deshabilitan el botón mientras se cargan o envían los datos
+  public enviando: boolean = false;
+  public cargando: boolean = false;
 
   // Fecha máxima para el campo de fecha de nacimiento (hoy)
   public hoy: string = new Date().toISOString().slice(0, 10);
@@ -64,6 +70,11 @@ export class RegistroMaestros implements OnInit {
   ngOnInit(): void {
     this.maestro = this.maestrosService.esquemaMaestro();
     this.maestro.rol = this.rol;
+
+    // En modo edición se obtienen los datos del maestro desde el backend
+    if (this.editar) {
+      this.cargarMaestro();
+    }
     console.log('Datos del maestro:', this.maestro);
   }
 
@@ -104,20 +115,71 @@ export class RegistroMaestros implements OnInit {
 
     // Si no hay errores, se envía la petición POST al backend
     this.maestro.rol = this.rol || 'maestro';
+    this.enviando = true;
     this.maestrosService.registrarMaestro(this.maestro).subscribe({
       next: (response) => {
         console.log('Respuesta del backend:', response);
+        this.enviando = false;
         this.notificationService.success('Maestro registrado correctamente');
         this.regresar();
       },
       error: (error) => {
+        this.enviando = false;
         // El backend explica el motivo, por ejemplo: "El usuario ... ya está registrado"
         this.notificationService.error(mensajeError(error, 'Error al registrar el maestro'));
       }
     });
   }
 
-  public actualizar(): void {}
+  // Envía los cambios con la petición PUT; el correo y la contraseña no se modifican
+  public actualizar(): void {
+    this.errors = this.maestrosService.validarMaestro(this.maestro, true);
+
+    if (Object.keys(this.errors).length > 0) {
+      this.notificationService.error('Revisa los campos marcados en el formulario');
+      return;
+    }
+
+    this.enviando = true;
+    this.maestrosService.actualizarMaestro(this.maestro).subscribe({
+      next: (response) => {
+        console.log('Respuesta del backend:', response);
+        this.enviando = false;
+        // Si el usuario editó su propio perfil, se actualiza el nombre que muestra la sesión
+        if (this.maestro.email === this.authService.getUserEmail()) {
+          this.authService.actualizarNombreSesion(this.maestro.first_name, this.maestro.last_name);
+        }
+        this.notificationService.success('Maestro actualizado correctamente');
+        this.regresar();
+      },
+      error: (error) => {
+        this.enviando = false;
+        this.notificationService.error(mensajeError(error, 'Error al actualizar el maestro'));
+      }
+    });
+  }
+
+  // Obtiene los datos del maestro por su id (petición GET) y los muestra en el formulario
+  private cargarMaestro(): void {
+    this.cargando = true;
+    this.maestrosService.obtenerMaestroPorID(this.idUser).subscribe({
+      next: (response) => {
+        this.cargando = false;
+        // Un maestro solo puede editar su propio registro; el backend también lo valida
+        if (this.authService.getUserRole() === 'maestro' && response.user.id !== Number(this.authService.getUserId())) {
+          this.notificationService.error('No tienes permisos para editar este maestro');
+          this.regresar();
+          return;
+        }
+        this.maestro = this.maestrosService.maestroAFormulario(response);
+      },
+      error: (error) => {
+        this.cargando = false;
+        this.notificationService.error(mensajeError(error, 'No se pudieron obtener los datos del maestro'));
+        this.regresar();
+      }
+    });
+  }
 
   // Solo permite letras (con acentos y ñ) y espacios
   public soloLetras(event: KeyboardEvent): void {

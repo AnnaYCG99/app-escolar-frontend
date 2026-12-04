@@ -3,6 +3,7 @@
 
 // Interfaz datos de usuario de administrador
 export interface DatosAdministrador {
+  id?: number; // id del registro; solo existe al editar
   rol: string;
   clave_admin: string;
   first_name: string;
@@ -18,6 +19,7 @@ export interface DatosAdministrador {
 
 // Interfaz datos de usuario de maestro
 export interface DatosMaestro {
+  id?: number; // id del registro; solo existe al editar
   rol: string;
   id_trabajador: string;
   first_name: string;
@@ -35,6 +37,7 @@ export interface DatosMaestro {
 
 // Interfaz datos de usuario de alumno
 export interface DatosAlumno {
+  id?: number; // id del registro; solo existe al editar
   rol: string;
   matricula: string;
   first_name: string;

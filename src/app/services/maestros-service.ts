@@ -145,4 +145,42 @@ export class MaestrosService {
   public obtenerListaMaestros(): Observable<MaestroApi[]> {
     return this.http.get<MaestroApi[]>(`${environment.url_api}/lista-maestros/`);
   }
+
+  // Obtiene un maestro por el id de su registro (GET /maestros/?id=)
+  public obtenerMaestroPorID(id: number): Observable<MaestroApi> {
+    return this.http.get<MaestroApi>(`${environment.url_api}/maestros/`, { params: { id } });
+  }
+
+  // Convierte la respuesta del backend al modelo del formulario.
+  // La fecha llega como "1980-03-15T00:00:00Z"; el input date necesita solo "1980-03-15"
+  public maestroAFormulario(maestro: MaestroApi): DatosMaestro {
+    return {
+      id: maestro.id,
+      rol: 'maestro',
+      id_trabajador: maestro.id_trabajador ?? '',
+      first_name: maestro.user.first_name,
+      last_name: maestro.user.last_name,
+      email: maestro.user.email,
+      password: '',
+      confirmar_password: '',
+      fecha_nacimiento: (maestro.fecha_nacimiento ?? '').slice(0, 10),
+      telefono: maestro.telefono ?? '',
+      rfc: maestro.rfc ?? '',
+      cubiculo: maestro.cubiculo ?? '',
+      area_investigacion: maestro.area_investigacion ?? '',
+      materias_json: [...(maestro.materias_array ?? [])]
+    };
+  }
+
+  // Actualiza un maestro (PUT /maestros/); igual que al registrar, materias_json se envía como materias_array
+  // y la contraseña no se modifica
+  public actualizarMaestro(data: DatosMaestro): Observable<unknown> {
+    const { password, confirmar_password, materias_json, ...resto } = data;
+    return this.http.put<unknown>(`${environment.url_api}/maestros/`, { ...resto, materias_array: materias_json });
+  }
+
+  // Elimina por completo al maestro (DELETE /maestros/?id=)
+  public eliminarMaestro(id: number): Observable<unknown> {
+    return this.http.delete<unknown>(`${environment.url_api}/maestros/`, { params: { id } });
+  }
 }
