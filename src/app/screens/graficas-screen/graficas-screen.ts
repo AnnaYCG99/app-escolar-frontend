@@ -137,6 +137,7 @@ export class GraficasScreen implements OnInit {
     return {
       responsive: true,
       maintainAspectRatio: true,
+      layout: { padding: { top: 24 } },   // espacio para el número sobre la barra más alta
       scales: {
         y: { beginAtZero: true, ticks: { precision: 0 }, title: { display: true, text: titulo } }
       },
@@ -151,6 +152,7 @@ export class GraficasScreen implements OnInit {
     return {
       responsive: true,
       maintainAspectRatio: true,
+      layout: { padding: { top: 24 } },   // espacio para el número sobre la torta más alta
       plugins: {
         legend: { position: 'bottom' },
         datalabels: { display: (ctx) => Number(ctx.dataset.data[ctx.dataIndex]) > 0 }
