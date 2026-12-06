@@ -14,6 +14,7 @@ import { MatPaginatorIntl } from '@angular/material/paginator';
 import { getSpanishPaginatorIntl } from './shared/spanish-paginator-intl';
 //Agregamos el masking para los inputs de los formularios
 import { provideNgxMask } from 'ngx-mask';
+import { provideCharts, withDefaultRegisterables } from 'ng2-charts';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -26,6 +27,8 @@ export const appConfig: ApplicationConfig = {
     // Esta es la nueva forma de injectar el mask para que no le de errores
     // al momento de crear los formularios
     provideNgxMask(),
+    // Registramos globalmente los charts para las gráficas
+    provideCharts(withDefaultRegisterables()),
     // Configuración para el paginator en idioma español
     { provide: MatPaginatorIntl, useValue: getSpanishPaginatorIntl() },
   ]

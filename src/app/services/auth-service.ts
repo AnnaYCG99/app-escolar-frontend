@@ -172,6 +172,11 @@ export class AuthService {
     return this.isAdmin() || this.isTeacher() || this.isStudent();
   }
 
+  // Gráficas: solo administradores y maestros (el backend responde 403 a los alumnos)
+  canSeeGraphsItem(): boolean {
+    return this.isAdmin() || this.isTeacher();
+  }
+
   canSeeRegisterItem(): boolean {
     return this.isAdmin() || this.isTeacher();
   }
